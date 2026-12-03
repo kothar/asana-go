@@ -69,12 +69,45 @@ jobs:
       with:
         go-version: '1.26.x'
 
-    - name: Warn when credentials are missing
+    # Pushes to develop and main must run the suite, so missing credentials
+    # fail them. Pull requests from forks and Dependabot never get the
+    # secrets, so they only warn.
+    - name: Check credentials
       if: env.ASANA_TEST_PAT == '' || env.ASANA_TEST_WORKSPACE == ''
-      run: echo "::warning::ASANA_TEST_PAT or ASANA_TEST_WORKSPACE is not set, so the Asana integration tests will be skipped"
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        ACTOR: ${{ github.actor }}
+      run: |
+        if [ "$EVENT_NAME" = push ] && [ "$ACTOR" != "dependabot[bot]" ]; then
+          echo "::error::ASANA_TEST_PAT or ASANA_TEST_WORKSPACE is not set, so this push would skip the Asana integration tests"
+          exit 1
+        fi
+        echo "::warning::ASANA_TEST_PAT or ASANA_TEST_WORKSPACE is not set, so the Asana integration tests will be skipped"
 
     - name: Integration test
       run: go test -v -count=1 -timeout 15m ./integration/...
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        # Don't leave the job's token in .git/config where any later step,
+        # including the third-party actions below, could read it.
+        persist-credentials: false
+
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version: '1.26.x'
+
+    # The default linter set, which the codebase passes in full, so the gate
+    # covers every issue rather than only new ones.
+    - name: golangci-lint
+      uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+      with:
+        version: v2.13.1
+        args: --timeout=5m
 
   security:
     runs-on: ubuntu-latest
@@ -101,7 +134,9 @@ jobs:
     - name: Run gosec Security Scanner
       uses: securego/gosec@5eb1d104ef85ff2c905c877eb600e8c1dee33a22 # v2.30.0
       with:
-        args: '-no-fail -fmt sarif -out gosec-results.sarif ./...'
+        # Blocking: the codebase has no findings, so any new one fails the
+        # job. The SARIF upload below still runs on failure.
+        args: '-fmt sarif -out gosec-results.sarif ./...'
 
     - name: Upload gosec results to GitHub Security tab
       uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
