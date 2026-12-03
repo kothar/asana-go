@@ -206,7 +206,7 @@ func fmtTask(task *asana.Task, client *asana.Client) {
 func addAttachment(task *asana.Task, client *asana.Client) {
 	f, err := os.Open(options.Attach)
 	check(err)
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	a, err := task.CreateAttachment(client, &asana.NewAttachment{
 		Reader:      f,
 		FileName:    f.Name(),

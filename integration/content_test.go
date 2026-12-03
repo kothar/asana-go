@@ -120,7 +120,7 @@ func TestAttachments(t *testing.T) {
 	}
 	req := mustReturn(http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil))(t)
 	resp := mustReturn((&http.Client{Timeout: 30 * time.Second}).Do(req))(t)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body := mustReturn(io.ReadAll(resp.Body))(t)
 	if string(body) != content {
 		t.Errorf("expected the downloaded attachment to match the upload, got %q", body)

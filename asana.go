@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"log"
 	"mime/multipart"
 	"net/http"
@@ -293,7 +292,7 @@ func (c *Client) postMultipart(path string, result interface{}, field string, r 
 	if IsTrue(options.Debug) {
 		log.Printf("%s POST multipart %s\n%s=%s;ContentType=%s", requestID, path, field, filename, contentType)
 	}
-	defer r.Close()
+	defer func() { _ = r.Close() }()
 
 	// Write header
 	buffer := &bytes.Buffer{}
@@ -338,8 +337,8 @@ func (c *Client) postMultipart(path string, result interface{}, field string, r 
 func (c *Client) parseResponse(resp *http.Response, result interface{}, requestID xid.ID, options *Options) (*Response, error) {
 
 	// Get response body
-	defer resp.Body.Close()
-	body, err := ioutil.ReadAll(resp.Body)
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, err
 	}
