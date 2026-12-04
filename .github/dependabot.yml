@@ -29,12 +29,18 @@ updates:
       - dependency-type: "indirect"
 
   # Enable version updates for GitHub Actions
+  # For workflows onboarded to actions.lock, each update PR also regenerates
+  # the lockfile entry.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
       time: "10:00"
+    # Let a new release settle before adopting it, so a compromised or
+    # broken release is more likely to be caught and withdrawn first.
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     reviewers:
       - "kothar"

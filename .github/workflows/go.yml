@@ -18,7 +18,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: actions/checkout@v7.0.1
       with:
         # Don't leave the job's token in .git/config where any later step,
         # including the third-party actions below, could read it.
@@ -28,7 +28,7 @@ jobs:
     # says go 1.26.0). Pinning an exact patch would leave the build on a
     # toolchain with known stdlib vulnerabilities as new patches are released.
     - name: Set up Go
-      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.26.x'
 
@@ -58,14 +58,14 @@ jobs:
       ASANA_TEST_TEAM: ${{ vars.ASANA_TEST_TEAM }}
       ASANA_TEST_CUSTOM_TYPE_PROJECT: ${{ vars.ASANA_TEST_CUSTOM_TYPE_PROJECT }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: actions/checkout@v7.0.1
       with:
         # Don't leave the job's token in .git/config where any later step,
         # including the third-party actions below, could read it.
         persist-credentials: false
 
     - name: Set up Go
-      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.26.x'
 
@@ -90,24 +90,46 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: actions/checkout@v7.0.1
       with:
         # Don't leave the job's token in .git/config where any later step,
         # including the third-party actions below, could read it.
         persist-credentials: false
 
     - name: Set up Go
-      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.26.x'
 
     # The default linter set, which the codebase passes in full, so the gate
     # covers every issue rather than only new ones.
     - name: golangci-lint
-      uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+      uses: golangci/golangci-lint-action@v9.3.0
       with:
         version: v2.13.1
         args: --timeout=5m
+
+  # Fails when .github/workflows/actions.lock doesn't pin every action the
+  # workflows use. Fix by running gh actions-lock and committing the result.
+  actions-lock:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        # Don't leave the job's token in .git/config where any later step,
+        # including the third-party actions below, could read it.
+        persist-credentials: false
+
+    # Pinned, since this is the tool that checks the other pins.
+    - name: Install gh actions-lock
+      run: gh extension install github/gh-actions-lock --pin v0.5.1
+      env:
+        GH_TOKEN: ${{ github.token }}
+
+    - name: Check actions.lock is current
+      run: gh actions-lock --no-fix
+      env:
+        GH_TOKEN: ${{ github.token }}
 
   security:
     runs-on: ubuntu-latest
@@ -115,7 +137,7 @@ jobs:
       contents: read
       security-events: write # uploads SARIF to the Security tab
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: actions/checkout@v7.0.1
       with:
         # Don't leave the job's token in .git/config where any later step,
         # including the third-party actions below, could read it.
@@ -126,20 +148,20 @@ jobs:
     # build/test job above still validates against the module's declared minimum
     # Go version.
     - name: Run govulncheck
-      uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+      uses: golang/govulncheck-action@v1.1.0
       with:
         go-version-input: 'stable'
         go-package: './...'
 
     - name: Run gosec Security Scanner
-      uses: securego/gosec@5eb1d104ef85ff2c905c877eb600e8c1dee33a22 # v2.30.0
+      uses: securego/gosec@v2.30.0
       with:
         # Blocking: the codebase has no findings, so any new one fails the
         # job. The SARIF upload below still runs on failure.
         args: '-fmt sarif -out gosec-results.sarif ./...'
 
     - name: Upload gosec results to GitHub Security tab
-      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      uses: github/codeql-action/upload-sarif@v4.39.5
       if: always()
       with:
         sarif_file: 'gosec-results.sarif'
@@ -154,14 +176,14 @@ jobs:
       contents: read
       security-events: write # uploads SARIF to the Security tab
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: actions/checkout@v7.0.1
       with:
         # Don't leave the job's token in .git/config where any later step,
         # including the third-party actions below, could read it.
         persist-credentials: false
 
     - name: Run Trivy vulnerability scanner
-      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      uses: aquasecurity/trivy-action@v0.36.0
       with:
         scan-type: 'fs'
         scan-ref: '.'
@@ -169,7 +191,7 @@ jobs:
         output: 'trivy-results.sarif'
 
     - name: Upload Trivy scan results to GitHub Security tab
-      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      uses: github/codeql-action/upload-sarif@v4.39.5
       if: always()
       with:
         sarif_file: 'trivy-results.sarif'
