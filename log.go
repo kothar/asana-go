@@ -15,9 +15,3 @@ func (c *Client) trace(format string, args ...interface{}) {
 		log.Printf(format, args...)
 	}
 }
-
-func (c *Client) debug(format string, args ...interface{}) {
-	if IsTrue(c.DefaultOptions.Debug) {
-		log.Printf(format, args...)
-	}
-}
