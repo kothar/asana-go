@@ -104,7 +104,7 @@ jobs:
     # The default linter set, which the codebase passes in full, so the gate
     # covers every issue rather than only new ones.
     - name: golangci-lint
-      uses: golangci/golangci-lint-action@v9.3.0
+      uses: golangci/golangci-lint-action@v10.0.0
       with:
         version: v2.13.1
         args: --timeout=5m
